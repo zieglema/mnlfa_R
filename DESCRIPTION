@@ -14,14 +14,13 @@ Description: Implements the stepwise Moderated Nonlinear Factor Analysis
     fits models via the OpenMx backend through the mxsem interface, extracts
     significant moderations, selects anchor items, assembles full domain
     models, and computes person-specific parameter estimates.
-    References: Bauer (2017) <doi:10.1080/00273171.2016.1256260>;
-    Gottfredson et al. (2019) <doi:10.1037/met0000193>;
-    Kolbe et al. (2022) <doi:10.1080/10705511.2021.1984772>.
+    References: Bauer (2017) <doi:10.1037/met0000077>;
+    Gottfredson et al. (2019) <doi:10.1016/j.addbeh.2018.10.031>;
+    Kolbe et al. (2024) <doi:10.1037/met0000501>.
 License: GPL (>= 3)
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends:
     R (>= 4.1.0)
 Imports:
@@ -41,3 +40,4 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://github.com/zieglema/mnlfa_R
 BugReports: https://github.com/zieglema/mnlfa_R/issues
+Config/roxygen2/version: 8.1.1

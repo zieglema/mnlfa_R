@@ -98,29 +98,35 @@ invariance and differential item functioning.
 \emph{Psychological Methods}, \emph{22}(3), 507–526.
 \doi{10.1037/met0000077}
 
-Gottfredson, N. C., Cole, V. T., Giordano, M. L., Grimm, K. J.,
-Bauer, D. J., & Hussong, A. M. (2019). Simplifying the implementation of
-modern scale scoring methods with an automated R package: Automated Moderated
-Nonlinear Factor Analysis (AutoMNLFA).
-\emph{Psychological Methods}, \emph{24}(5), 669–682.
-\doi{10.1037/met0000193}
+Gottfredson, N. C., Cole, V. T., Giordano, M. L., Bauer, D. J.,
+Hussong, A. M., & Ennett, S. T. (2019). Simplifying the implementation of
+modern scale scoring methods with an automated R package: Automated moderated
+nonlinear factor analysis (aMNLFA).
+\emph{Addictive Behaviors}, \emph{94}, 65–73.
+\doi{10.1016/j.addbeh.2018.10.031}
 
-Kolbe, L., Molenaar, D., Tučková, T., Kořínek, D., & Mayer, A. (2022).
-Testing measurement invariance with many groups using MNLFA.
-\emph{Structural Equation Modeling}, \emph{29}(3), 384–401.
-\doi{10.1080/10705511.2021.1984772}
+Kolbe, L., Molenaar, D., Jak, S., & Jorgensen, T. D. (2024). Assessing
+measurement invariance with moderated nonlinear factor analysis using the
+R package OpenMx.
+\emph{Psychological Methods}, \emph{29}(2), 388–406.
+\doi{10.1037/met0000501}
 }
 
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/matthias-ziegler/mnlfa}
-  \item Report bugs at \url{https://github.com/matthias-ziegler/mnlfa/issues}
+  \item \url{https://github.com/zieglema/mnlfa_R}
+  \item Report bugs at \url{https://github.com/zieglema/mnlfa_R/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Matthias Ziegler \email{matthias_ziegler@gmx.de} (\href{https://orcid.org/0000-0002-9373-0365}{ORCID})
+\strong{Maintainer}: Matthias Ziegler \email{matthias.ziegler@hu-berlin.de} (\href{https://orcid.org/0000-0002-9373-0365}{ORCID})
+
+Authors:
+\itemize{
+  \item Matthias Ziegler \email{matthias.ziegler@hu-berlin.de} (\href{https://orcid.org/0000-0002-9373-0365}{ORCID})
+}
 
 }
 \keyword{internal}

@@ -86,17 +86,18 @@
 #' *Psychological Methods*, *22*(3), 507–526.
 #' \doi{10.1037/met0000077}
 #'
-#' Gottfredson, N. C., Cole, V. T., Giordano, M. L., Grimm, K. J.,
-#' Bauer, D. J., & Hussong, A. M. (2019). Simplifying the implementation of
-#' modern scale scoring methods with an automated R package: Automated Moderated
-#' Nonlinear Factor Analysis (AutoMNLFA).
-#' *Psychological Methods*, *24*(5), 669–682.
-#' \doi{10.1037/met0000193}
+#' Gottfredson, N. C., Cole, V. T., Giordano, M. L., Bauer, D. J.,
+#' Hussong, A. M., & Ennett, S. T. (2019). Simplifying the implementation of
+#' modern scale scoring methods with an automated R package: Automated moderated
+#' nonlinear factor analysis (aMNLFA).
+#' *Addictive Behaviors*, *94*, 65–73.
+#' \doi{10.1016/j.addbeh.2018.10.031}
 #'
-#' Kolbe, L., Molenaar, D., Tučková, T., Kořínek, D., & Mayer, A. (2022).
-#' Testing measurement invariance with many groups using MNLFA.
-#' *Structural Equation Modeling*, *29*(3), 384–401.
-#' \doi{10.1080/10705511.2021.1984772}
+#' Kolbe, L., Molenaar, D., Jak, S., & Jorgensen, T. D. (2024). Assessing
+#' measurement invariance with moderated nonlinear factor analysis using the
+#' R package OpenMx.
+#' *Psychological Methods*, *29*(2), 388–406.
+#' \doi{10.1037/met0000501}
 #'
 #' @keywords internal
 #'

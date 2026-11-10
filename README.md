@@ -52,9 +52,9 @@ See `mnlfa_sim_3factor.R` for a fully annotated simulation script (3 facets × 1
 
 ## References
 
-- Bauer, D. J. (2017). A more general model for testing measurement invariance and differential item functioning. *Psychological Methods*, 22(3), 507–526. <https://doi.org/10.1080/00273171.2016.1256260>
-- Gottfredson, N. C., et al. (2019). Simplifying the implementation of modern scale scoring methods with an application to measure functional impairment. *Psychological Methods*, 24(4), 400–416. <https://doi.org/10.1037/met0000193>
-- Kolbe, L., et al. (2022). Investigating measurement invariance with many groups: Representativeness versus power. *Structural Equation Modeling*, 29(3), 380–395. <https://doi.org/10.1080/10705511.2021.1984772>
+- Bauer, D. J. (2017). A more general model for testing measurement invariance and differential item functioning. *Psychological Methods*, 22(3), 507–526.  <https://doi.org/10.1037/met0000077>
+- Gottfredson, N. C., et al. (2019). Simplifying the implementation of modern scale scoring methods with an automated R package: Automated moderated nonlinear factor analysis (aMNLFA). *Addictive Behaviors*, 94, 65–73. <https://doi.org/10.1016/j.addbeh.2018.10.031>
+- Kolbe, L., et al. (2024). Assessing measurement invariance with moderated nonlinear factor analysis using the R package OpenMx. *Psychological Methods*, 29(2), 388–406. <https://doi.org/10.1037/met0000501>
 
 ## Author
 
