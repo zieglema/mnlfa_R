@@ -1,3 +1,6 @@
-.Rproj.user\n.Rhistory\n.RData\n*.Rcheck/\n*.tar.gz
 .Rproj.user
+.Rhistory
+.RData
+*.Rcheck/
+*.tar.gz
 .DS_Store
