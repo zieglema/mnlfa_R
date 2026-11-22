@@ -46,6 +46,16 @@ moderated loading without any identification problem.  The returned models
 should be passed to \code{\link[=run_mxsem]{run_mxsem()}} with \code{scale_loadings = FALSE} and
 \code{scale_latent_variances = TRUE} (or the variance constraint already
 present in the model string is sufficient).
+
+\strong{Sign indeterminacy warning:} fixing the latent variance to 1 identifies
+the \emph{scale} of the latent variable but not its \emph{sign}.  OpenMx is free to
+reflect the entire factor — multiplying all loadings by −1 — and obtain an
+identical likelihood.  This does \strong{not} affect fit statistics or p-values,
+so DIF screening results are unaffected.  However, when you inspect or plot
+loading estimates, the direction may be reversed relative to your
+expectation.  After fitting, verify that the majority of loadings are
+positive; if not, the factor has been reflected and you may multiply
+all loading estimates and the latent mean by −1 for reporting.
 \item \strong{\code{scale_loadings = TRUE}:} The latent variance is free; scale
 identification relies on fixing the \strong{first loading in the \verb{=~} line}
 to 1 (handled automatically by \code{\link[=run_mxsem]{run_mxsem()}} via \code{scale_loadings = TRUE}).

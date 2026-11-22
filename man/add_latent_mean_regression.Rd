@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_building.R
 \name{add_latent_mean_regression}
 \alias{add_latent_mean_regression}
-\title{Add latent mean intercept and moderator regressions to model syntax}
+\title{Add latent mean moderator regressions to model syntax (MIMIC approach)}
 \usage{
 add_latent_mean_regression(
   model_string,
@@ -28,14 +28,67 @@ is via the first loading being fixed to 1; pass
 A single character string (lines joined by \verb{\\n}).
 }
 \description{
-Appends a labelled intercept line (\code{latent ~ m_latent*1}) and one or more
-moderator regression lines (\code{latent ~ m_latent_01*mod1 + ...}) to the
-model string.  Any pre-existing mean/intercept lines for the latent variable
-are removed first to avoid duplication.
+Appends a labelled moderator regression line
+(\code{latent ~ m_latent_01*mod1 + m_latent_02*mod2 + ...}) to the model string.
+The baseline mean constraint (typically \code{LV ~ 0*1}) is preserved as the
+reference-point intercept, so the effective latent mean is
+\code{0 + m_latent_01*mod1 + ...} — a MIMIC-style regression with the intercept
+anchored to zero.
+}
+\note{
+\strong{Moderator centering is required.}  Because the latent mean intercept
+is fixed to 0 (inherited from the baseline \code{LV ~ 0*1}), the reference
+point is moderator = 0.  For this to be meaningful, continuous moderators
+must be mean-centred or z-standardised before running the pipeline
+(e.g. \code{age_z <- scale(age)}).  Binary moderators (e.g. sex coded 0/1)
+work without centering: the reference group (0) has latent mean 0 by
+constraint, and the slope gives the group difference.  This is consistent
+with standard MNLFA practice (Bauer, 2017).
+
+\strong{Always verify model identification — and how to fix it for
+multi-factor models.}  This function operates on the first \verb{=~} line only
+and does not add or check identification constraints for any additional
+latent variables.  When \code{identification = "loading"} is used with a
+multi-factor model (e.g. a bifactor with a general factor \emph{G} and a
+specific factor \emph{S}), \code{\link[=run_mxsem]{run_mxsem()}} fixes only the \strong{first} loading in
+the entire model string.  All other latent variables remain unconstrained,
+producing inflated standard errors or non-admissible solutions.
+
+\strong{Two safe remedies:}
+\enumerate{
+\item \strong{Preferred — variance identification for all factors.}  Use
+\code{identification = "variance"} and ensure \emph{every} latent variable in the
+baseline already has \code{LV ~~ 1*LV} before calling this function.  Then
+pass the result to \code{\link[=run_mxsem]{run_mxsem()}} with \code{scale_latent_variances = TRUE},
+which fixes all variances to 1 globally.  Example baseline:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{G =~ i1 + i2 + i3 + i4 + i5 + i6
+S =~ i1 + i2 + i3
+G ~~ 1*G
+S ~~ 1*S
+G ~~ 0*S
+G ~ 0*1
+S ~ 0*1
+}\if{html}{\out{</div>}}
+\item \strong{Loading identification — manual marker per extra factor.}  Use
+\code{identification = "loading"} but write a \verb{1*} marker for the first item
+of \emph{each additional factor} directly in the baseline string.  \code{\link[=run_mxsem]{run_mxsem()}}
+handles \emph{G}; you handle \emph{S} manually.  Example baseline:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{G =~ i1 + i2 + i3 + i4 + i5 + i6
+S =~ 1*i1 + i2 + i3
+G ~ 0*1
+S ~ 0*1
+}\if{html}{\out{</div>}}
+}
+
+After fitting, always check: \code{summary(fit)$statusCode} (should be
+\code{"OK"}), standard errors > 10 (unidentified parameter), and negative
+residual variances (Heywood case).  Single-factor models are unaffected.
 }
 \examples{
 m <- "F =~ x1 + x2 + x3\nF ~~ 1*F\nF ~ 0*1"
-add_latent_mean_regression(m, c("age", "sex"))
-add_latent_mean_regression(m, c("age", "sex"), identification = "loading")
+add_latent_mean_regression(m, c("age_z", "sex"))
+add_latent_mean_regression(m, c("age_z", "sex"), identification = "loading")
 
 }

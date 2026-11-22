@@ -50,6 +50,23 @@ The result is a complete domain model string ready for \code{\link[=run_mxsem]{r
 identification is achieved by fixing the first anchor item's loading to 1
 (handled automatically by \code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}}).
 
+\strong{Always verify model identification after fitting.}  Even though scale
+identification is handled automatically via anchor loadings, complex domain
+models with many facets, covariance moderation, or acquiescence factors can
+still encounter convergence problems or empirical under-identification.
+After fitting with \code{\link[=run_mxsem]{run_mxsem()}}, always check:
+\itemize{
+\item OpenMx status code: \code{summary(fit)$statusCode} should be \code{"OK"}.
+\item Standard errors: values > 10 indicate an unidentified or empirically
+under-identified parameter.
+\item Heywood cases: negative residual variances or latent variances < 0
+signal a degenerate solution.
+\item Loading directions: with anchor-based identification the sign is
+fixed for content factors (the anchor loading is constrained to +1), so
+sign flipping is not expected here — but verify that most loadings are
+in the expected positive direction.
+}
+
 \strong{Important}: if a facet has \emph{no} significant moderations in \code{all_sig_mods},
 \code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}} returns the original \code{model_string}
 unchanged (including its \code{LV ~~ 1*LV} baseline variance constraint).  This
