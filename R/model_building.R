@@ -149,7 +149,10 @@ add_latent_variance_moderation <- function(model_string, moderators,
     latent_name <- sub("=~.*", "", gsub("\\s+", "", lv_line))
   }
 
-  lines <- lines[!grepl(paste0("^", latent_name, "~~"), lines)]
+  var_pattern <- paste0("^\\s*", latent_name,
+                        "\\s*~~\\s*([^*~[:space:]]+\\s*\\*\\s*)?",
+                        latent_name, "\\s*$")
+  lines <- lines[!grepl(var_pattern, lines)]
 
   var_label       <- paste0("var_", latent_name)
   intercept_param <- paste0("v0_", latent_name)
