@@ -48,3 +48,49 @@ utils::globalVariables(c(
   }
   model_string
 }
+
+#' Map parameter indices to moderator names
+#'
+#' Translates the numeric moderator indices contained in parameter names
+#' (e.g. the `02` in `v_LV_02`) into moderator names, using the `moderators`
+#' vector stored by [run_mxsem()] (see [.get_moderators()]).
+#'
+#' If no moderator names are stored, i.e. `moderators` was not passed to
+#' [run_mxsem()], or if the stored vector is shorter than the largest index,
+#' a warning is raised and `NA_character_` is returned for every element.
+#'
+#' @param mxsem_result A list returned by [run_mxsem()]. The moderator names
+#'   are read from the `"moderators"` attribute of its `param_df` (or, as a
+#'   fallback, of `extracted`).
+#' @param mod_index Integer vector of moderator indices parsed from parameter
+#'   names, one element per parameter row. Values can repeat, and `NA` is
+#'   allowed.
+#'
+#' @return A character vector of the same length as `mod_index` with the
+#'   moderator names, or all `NA_character_` (with a warning) if the names
+#'   cannot be retrieved.
+#' @keywords internal
+.map_moderators <- function(mxsem_result, mod_index) {
+        moderators <- .get_moderators(mxsem_result)
+        
+        if (is.null(moderators)) {
+                warning(
+                        "Moderator labels not found. Please pass the moderator names as a ",
+                        "vector via the `moderators` argument of run_mxsem(), in the same ",
+                        "order as the moderator columns in your data.",
+                        call. = FALSE
+                )
+                return(rep(NA_character_, length(mod_index)))
+        }
+        
+        if (all(is.na(mod_index)) || max(mod_index, na.rm = TRUE) > length(moderators)) {
+                warning(
+                        "`moderators` has fewer entries than the parameter indices require. ",
+                        "Check the length and order of the vector passed to run_mxsem().",
+                        call. = FALSE
+                )
+                return(rep(NA_character_, length(mod_index)))
+        }
+        
+        moderators[mod_index]
+}

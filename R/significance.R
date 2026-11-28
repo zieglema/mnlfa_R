@@ -97,7 +97,6 @@ significant_mean_moderators <- function(mxsem_result, alpha = 0.05,
 significant_var_moderators <- function(mxsem_result, alpha = 0.05,
                                        correction_method = "none") {
   df         <- mxsem_result$param_df
-  moderators <- .get_moderators(mxsem_result)
 
   variance_mods <- df[df$matrix == "new_parameters" & grepl("^v_", df$name), ]
   if (nrow(variance_mods) == 0) {
@@ -107,9 +106,8 @@ significant_var_moderators <- function(mxsem_result, alpha = 0.05,
 
   mod_index <- suppressWarnings(
     as.integer(gsub(".*_(\\d+)$", "\\1", variance_mods$name)))
-  variance_mods$moderator <- if (!is.null(moderators) &&
-                                 length(moderators) >= max(mod_index, na.rm = TRUE))
-    moderators[mod_index] else NA
+  variance_mods$moderator <- .map_moderators(mxsem_result, mod_index)
+  # warns and returns NA if moderator names were not passed to run_mxsem()
 
   variance_mods$significant           <- variance_mods$p <= alpha
   variance_mods$p_corrected           <- stats::p.adjust(variance_mods$p,
@@ -175,15 +173,9 @@ significant_covar_moderators <- function(mxsem_result, alpha = 0.05,
     by = "param_name", all.x = TRUE
   )
 
-  mod_index  <- as.integer(sub("^r(\\d+)_.*", "\\1", covariance_mods$param_name))
-  moderators <- .get_moderators(mxsem_result)
-
-  if (!is.null(moderators) && max(mod_index, na.rm = TRUE) <= length(moderators)) {
-    covariance_mods$moderator <- moderators[mod_index]
-  } else {
-    covariance_mods$moderator <- covariance_mods$param_name
-    warning("Could not assign moderator names. Using param_name instead.")
-  }
+  mod_index <- as.integer(sub("^r(\\d+)_.*", "\\1", covariance_mods$param_name))
+  covariance_mods$moderator <- .map_moderators(mxsem_result, mod_index)
+  # warns and returns NA if moderator names were not passed to run_mxsem()
 
   mod_table <- covariance_mods[, c("param_name", "type", "moderator", "Estimate",
                                     "Std.Error", "z", "p", "p_corrected",
@@ -216,7 +208,6 @@ significant_covar_moderators <- function(mxsem_result, alpha = 0.05,
 significant_item_moderators <- function(mxsem_result, alpha = 0.05,
                                         correction_method = "none") {
   df         <- mxsem_result$param_df
-  moderators <- .get_moderators(mxsem_result)
 
   loading_mods   <- subset(df, matrix == "new_parameters" &
                              grepl("^l_", name) & !grepl("_0_", name))
@@ -233,9 +224,8 @@ significant_item_moderators <- function(mxsem_result, alpha = 0.05,
 
   mod_index <- suppressWarnings(
     as.integer(gsub(".*_(\\d+)$", "\\1", item_mods$name)))
-  item_mods$moderator <- if (!is.null(moderators) &&
-                             length(moderators) >= max(mod_index, na.rm = TRUE))
-    moderators[mod_index] else NA
+  item_mods$moderator <- .map_moderators(mxsem_result, mod_index)
+  # warns and returns NA if moderator names were not passed to run_mxsem()
 
   item_mods$significant           <- item_mods$p <= alpha
   item_mods$p_corrected           <- stats::p.adjust(item_mods$p,
