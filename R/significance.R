@@ -39,7 +39,8 @@ significant_mean_moderators <- function(mxsem_result, alpha = 0.05,
   latents       <- unique(mean_rows$row)
   combined      <- list()
   summary_lines <- c()
-
+  corr_txt <- if (correction_method == "none") "without correction" else
+          paste0("after ", correction_method, " correction")
   for (latent in latents) {
     regressors <- mean_rows[mean_rows$row == latent &
                               mean_rows$col != "one", , drop = FALSE]
@@ -65,10 +66,11 @@ significant_mean_moderators <- function(mxsem_result, alpha = 0.05,
     summary_lines <- c(summary_lines,
       if (length(sig_mods) == 0)
         paste0("No significant moderators for latent mean of ", latent,
-               " at alpha = ", alpha, " after ", correction_method, " correction.")
+               " at alpha = ", alpha, " ", corr_txt, ".")
       else
-        paste0("Latent mean of ", latent, ": significant moderators (",
-               correction_method, "): ", paste(unique(sig_mods), collapse = ", "), ".")
+        paste0("Significant moderators for latent mean of ", latent,
+                " at alpha = ", alpha, " ", corr_txt, ": ",
+                paste(unique(sig_mods), collapse = ", "), ".")
     )
   }
 
@@ -119,12 +121,14 @@ significant_var_moderators <- function(mxsem_result, alpha = 0.05,
                                   "Std.Error", "z", "p", "p_corrected",
                                   "significant", "significant_corrected")]
   sig_mods     <- mod_table$moderator[mod_table$significant_corrected]
+  corr_txt <- if (correction_method == "none") "without correction" else
+          paste0("after ", correction_method, " correction")
   summary_text <- if (length(sig_mods) == 0)
-    sprintf("No significant latent variance moderators at alpha = %.3f after %s correction.",
-            alpha, correction_method)
+    sprintf("No significant latent variance moderators at alpha = %.3f %s.",
+            alpha, corr_txt)
   else
-    sprintf("Significant latent variance moderators at alpha = %.3f after %s correction: %s.",
-            alpha, correction_method, paste(unique(sig_mods), collapse = ", "))
+    sprintf("Significant latent variance moderators at alpha = %.3f %s: %s.",
+            alpha, corr_txt, paste(unique(sig_mods), collapse = ", "))
 
   return(list(table = mod_table, summary = summary_text))
 }
@@ -182,12 +186,14 @@ significant_covar_moderators <- function(mxsem_result, alpha = 0.05,
                                     "significant", "significant_corrected",
                                     "facet", "domain")]
   sig_mods     <- na.omit(mod_table$moderator[mod_table$significant_corrected])
+  corr_txt <- if (correction_method == "none") "without correction" else
+          paste0("after ", correction_method, " correction")
   summary_text <- if (length(sig_mods) == 0)
     paste0("No significant latent covariance moderators at alpha = ", alpha,
-           " after ", correction_method, " correction.")
+           " ", corr_txt, ".")
   else
     paste0("Significant latent covariance moderators at alpha = ", alpha,
-           " after ", correction_method, " correction: ",
+           " ", corr_txt, ": ",
            paste(unique(sig_mods), collapse = ", "), ".")
 
   return(list(table = mod_table, summary = summary_text))
@@ -237,13 +243,15 @@ significant_item_moderators <- function(mxsem_result, alpha = 0.05,
                              "Std.Error", "z", "p", "p_corrected",
                              "significant", "significant_corrected")]
   sig_mods     <- mod_table$moderator[mod_table$significant_corrected]
+  corr_txt <- if (correction_method == "none") "without correction" else
+          paste0("after ", correction_method, " correction")
   summary_text <- if (length(sig_mods) == 0)
-    sprintf("No significant item-level moderators at alpha = %.3f after %s correction.",
-            alpha, correction_method)
+    sprintf("No significant item-level moderators at alpha = %.3f %s.",
+            alpha, corr_txt)
   else
-    sprintf("Significant item-level moderators at alpha = %.3f after %s correction: %s (%d).",
-            alpha, correction_method,
-            paste(unique(sig_mods), collapse = ", "), length(sig_mods))
+    sprintf("Significant item-level moderators at alpha = %.3f %s: %s.",
+            alpha, corr_txt,
+            paste(unique(sig_mods), collapse = ", "))
 
   return(list(table = mod_table, summary = summary_text))
 }
