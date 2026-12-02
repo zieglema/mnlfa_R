@@ -119,10 +119,10 @@ run_mxsem <- function(model_string,
     var_rows  <- which(param_df$type == "variance")
     load_rows <- which(param_df$type == "loading")
 
-    param_df$facet[m_rows]    <- sub("^m_([A-Z]_[0-9]+).*",    "\\1", param_df$name[m_rows])
-    param_df$facet[int_rows]  <- sub("^int_([A-Z]_[0-9]+)_.*", "\\1", param_df$name[int_rows])
-    param_df$facet[var_rows]  <- sub("^v_([A-Z]_[0-9]+)_.*",   "\\1", param_df$name[var_rows])
-    param_df$facet[load_rows] <- sub("^l_([A-Z]_[0-9]+)_.*",   "\\1", param_df$name[load_rows])
+    param_df$facet[m_rows]    <- sub("^m_([A-Za-z]+_[0-9]+).*",    "\\1", param_df$name[m_rows])
+    param_df$facet[int_rows]  <- sub("^int_([A-Za-z]+_[0-9]+)_.*", "\\1", param_df$name[int_rows])
+    param_df$facet[var_rows]  <- sub("^v_([A-Za-z]+_[0-9]+)_.*",   "\\1", param_df$name[var_rows])
+    param_df$facet[load_rows] <- sub("^l_([A-Za-z]+_[0-9]+)_.*",   "\\1", param_df$name[load_rows])
     param_df$facet[grepl("^m_acq_", param_df$name)] <- "acq"
     param_df$facet[param_df$row == "acq"]            <- "acq"
 
@@ -162,7 +162,7 @@ run_mxsem <- function(model_string,
     param_df$col[base_int_rows] <- NA
 
     # Covariance moderation parameters
-    covar_rows <- grepl("^r\\d+_cov_[A-Z]_\\d+_[A-Z]_\\d+$", param_df$name)
+    covar_rows <- grepl("^r\\d+_cov_[A-Za-z]+_\\d+_[A-Za-z]+_\\d+$", param_df$name)
     param_df$type[covar_rows] <- "covariance"
     for (i in which(covar_rows)) {
       index <- as.numeric(sub("^r(\\d+)_.*", "\\1", param_df$name[i]))

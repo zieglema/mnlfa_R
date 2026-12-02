@@ -155,7 +155,7 @@ significant_covar_moderators <- function(mxsem_result, alpha = 0.05,
     return(list(table = data.frame(), summary = "No parameter data frame found."))
   }
 
-  mod_rows        <- grepl("^r[1-9]\\d*_cov_[A-Z]_\\d+_[A-Z]_\\d+$", df$name)
+  mod_rows <- grepl("^r[1-9]\\d*_cov_[A-Za-z]+_\\d+_[A-Za-z]+_\\d+$", df$name)
   covariance_mods <- df[mod_rows, ]
   if (nrow(covariance_mods) == 0) {
     return(list(table   = data.frame(),
