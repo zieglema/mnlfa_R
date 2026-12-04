@@ -15,7 +15,10 @@ A character vector with one element per non-empty line.
 }
 \description{
 Several functions receive \code{model_string} either as a single \verb{\\n}-delimited
-string or already as a character vector of individual lines.  This helper
-ensures a consistent line-vector representation in both cases.
+string or already as a character vector of individual lines. This helper
+ensures a consistent line-vector representation in both cases. Each line is
+trimmed and empty lines are dropped. It also sets exactly one whitespace
+before and after the operators \verb{~~}, \verb{=~}, \code{~}, and \code{+}, as downstream
+builder functions search for exact patterns like \code{F =~ i1}.
 }
 \keyword{internal}

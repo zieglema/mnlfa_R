@@ -34,19 +34,35 @@ utils::globalVariables(c(
 #' Normalise a model string to a character vector of lines
 #'
 #' Several functions receive `model_string` either as a single `\n`-delimited
-#' string or already as a character vector of individual lines.  This helper
-#' ensures a consistent line-vector representation in both cases.
+#' string or already as a character vector of individual lines. This helper
+#' ensures a consistent line-vector representation in both cases. Each line is
+#' trimmed and empty lines are dropped. It also sets exactly one whitespace
+#' before and after the operators `~~`, `=~`, `~`, and `+`, as downstream
+#' builder functions search for exact patterns like `F =~ i1`. 
 #'
 #' @param model_string Character vector (length 1 or > 1) representing a
 #'   lavaan-style model syntax.
 #' @return A character vector with one element per non-empty line.
 #' @keywords internal
 .normalise_model_string <- function(model_string) {
-  if (length(model_string) == 1 && grepl("\n", model_string)) {
-    model_string <- trimws(unlist(strsplit(model_string, "\n")))
-    model_string <- model_string[nchar(model_string) > 0]
-  }
-  model_string
+        # 1. Always work on a vector of lines (string with "\n" or already a vector)
+        lines <- unlist(strsplit(paste(model_string, collapse = "\n"), "\n"))
+        
+        # 2. Trim each line and drop empty ones
+        lines <- trimws(lines)
+        lines <- lines[nchar(lines) > 0]
+        
+        # 3. Single spaces around the operators.
+        #    Order matters: '~~' and '=~' first, then a lone '~' that is not part of them.
+        lines <- gsub("\\s*=~\\s*", " =~ ", lines)
+        lines <- gsub("\\s*~~\\s*", " ~~ ", lines)
+        lines <- gsub("\\s*(?<![~=])~(?![~])\\s*", " ~ ", lines, perl = TRUE)
+        
+        # 4. Single spaces around '+', and collapse repeated spaces
+        lines <- gsub("\\s*\\+\\s*", " + ", lines)
+        lines <- gsub("\\s{2,}", " ", lines)
+        
+        lines
 }
 
 #' Map parameter indices to moderator names

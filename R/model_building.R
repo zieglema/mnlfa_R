@@ -87,7 +87,7 @@
 add_latent_mean_regression <- function(model_string, moderators,
                                        identification = c("variance", "loading")) {
   identification <- match.arg(identification)
-  model_lines <- unlist(strsplit(model_string, "\n"))
+  model_lines <- .normalise_model_string(model_string)
 
   lv_index <- grep("=~", model_lines)[1]
   lv_line  <- gsub("\\s+", "", model_lines[lv_index])
@@ -143,7 +143,7 @@ add_latent_mean_regression <- function(model_string, moderators,
 #' @export
 add_latent_variance_moderation <- function(model_string, moderators,
                                            latent_name = NULL) {
-  lines <- unlist(strsplit(model_string, "\n"))
+  lines <- .normalise_model_string(model_string)
   if (is.null(latent_name)) {
     lv_line     <- lines[grepl("=~", lines)][1]
     latent_name <- sub("=~.*", "", gsub("\\s+", "", lv_line))
@@ -239,7 +239,7 @@ add_latent_variance_moderation <- function(model_string, moderators,
 #' @export
 moderate_loadings_and_intercepts <- function(model_string, moderators,
                                              scale_loadings = FALSE) {
-  lines      <- unlist(strsplit(model_string, "\n"))
+  lines <- .normalise_model_string(model_string)
   lv_line    <- lines[grepl("=~", lines)][1]
   latent     <- sub("=~.*", "", gsub("\\s+", "", lv_line))
   rhs        <- sub(".*=~", "", lv_line)
@@ -327,7 +327,7 @@ moderate_loadings_and_intercepts <- function(model_string, moderators,
 #' @seealso [build_full_domain_models()], [significant_covar_moderators()]
 #' @export
 add_covariance_moderation <- function(model_string, moderators) {
-  model_lines     <- strsplit(model_string, "\n")[[1]]
+  model_lines <- .normalise_model_string(model_string)
   cov_lines       <- grep("~~\\s*cov_", model_lines, value = TRUE)
   if (length(cov_lines) == 0) return(model_string)
 

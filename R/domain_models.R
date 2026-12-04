@@ -174,7 +174,7 @@ create_acquiescence_lines <- function(facet_models, moderators = NULL) {
     facet_names <- grep(paste0("^", domain, "_"), names(facet_models), value = TRUE)
 
     all_items <- unlist(lapply(facet_names, function(facet) {
-      lines         <- unlist(strsplit(facet_models[[facet]], "\n"))
+      lines <- .normalise_model_string(facet_models[[facet]])
       loading_lines <- grep("=~", lines, value = TRUE)
       item_parts    <- unlist(strsplit(loading_lines, "\\+"))
       item_names    <- trimws(gsub(".*=~", "", item_parts))
