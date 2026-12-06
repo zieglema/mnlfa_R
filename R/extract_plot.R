@@ -606,7 +606,8 @@ plot_anchor_candidates <- function(anchor_df,
         x      = .data[[crit_col]],
         y      = stats::reorder(.data[["item"]], .data[[crit_col]]),
         colour = .data[["dif_type"]],
-        shape  = .data[["proposed_anchor"]]
+        shape  = .data[["proposed_anchor"]],
+        stroke = .data[["proposed_anchor"]]
       )
     ) +
       ggplot2::geom_vline(xintercept = 0, linetype = "dashed",
@@ -619,7 +620,9 @@ plot_anchor_candidates <- function(anchor_df,
         ),
         colour = "grey75", linewidth = 0.4
       ) +
-      ggplot2::geom_point(size = 3.5) +
+      ggplot2::geom_point(
+        ggplot2::aes(size = .data[["proposed_anchor"]])
+      ) +
       ggplot2::scale_colour_manual(
         values = dif_colours,
         name   = "DIF type"
@@ -627,6 +630,15 @@ plot_anchor_candidates <- function(anchor_df,
       ggplot2::scale_shape_manual(
         values = c("TRUE" = 16L, "FALSE" = 1L),
         name   = paste0("Proposed anchor\n(top ", n_anchors, ")")
+      ) +
+      ggplot2::scale_size_manual(
+        values = c("TRUE" = 4.2, "FALSE" = 3),   # filled bigger, open smaller
+        guide  = "none"                          # the shape legend already explains it
+      ) +
+      ggplot2::scale_discrete_manual(
+        aesthetics = "stroke",
+        values = c("TRUE" = 0.5, "FALSE" = 1.8),
+        guide  = "none"                      # no extra legend entry
       ) +
       ggplot2::facet_wrap(~ facet, scales = "free_y") +
       ggplot2::labs(
@@ -637,8 +649,18 @@ plot_anchor_candidates <- function(anchor_df,
       ) +
       ggplot2::theme_bw(base_size = 11) +
       ggplot2::theme(legend.position = "right",
-                     strip.text      = ggplot2::element_text(face = "bold"))
-
+                     strip.text      = ggplot2::element_text(face = "bold")) +
+      ggplot2::guides(
+        # Proposed-anchor legend (shape): larger symbols, thick line on the open one
+        shape = ggplot2::guide_legend(
+        override.aes = list(size = c(3, 4.2), stroke = c(1.8, 0.5))
+        ),
+        # DIF-type legend (colour): shows which symbol? see note below
+        colour = ggplot2::guide_legend(
+                override.aes = list(size = 3.5)
+                )
+        )
+            
     print(p)
     return(invisible(p))
   }
@@ -657,12 +679,14 @@ plot_anchor_candidates <- function(anchor_df,
   for (fn in facets) {
     d   <- anchor_df[anchor_df$facet == fn, ]
     d   <- d[order(d[[crit_col]]), ]
-    col <- dif_col_map[d$dif_type]
+    col <- unname(dif_col_map[d$dif_type])
     pch <- ifelse(d$proposed_anchor, 16L, 1L)
+    lwd <- ifelse(d$proposed_anchor, 1, 2.5)    # open circles get a thicker line
+    cex <- ifelse(d$proposed_anchor, 1.7, 1.2)   # filled bigger, open smaller
+    
     graphics::dotchart(d[[crit_col]], labels = d$item,
-                       main  = fn,
-                       xlab  = paste0("\u0394-", criterion),
-                       color = col, pch = pch, pt.cex = 1.4)
+                       main = fn, xlab = paste0("\u0394-", criterion),
+                       color = col, pch = pch, lwd = lwd, pt.cex = cex)
     graphics::abline(v = 0, lty = 2L, col = "grey50")
   }
   invisible(NULL)
