@@ -4,6 +4,8 @@ test_that("check_moderators() accepts clean moderators", {
                         male  = rbinom(100, 1, 0.5))
         expect_no_warning(res <- check_moderators(d, c("age_z", "male")))
         expect_equal(nrow(res), 0)   # no issues found
+        expect_message(res <- check_moderators(d, c("age_z", "male")),
+                       "adhere to the checks")
 })
 
 test_that("check_moderators() stops on missing moderators", {
@@ -49,4 +51,6 @@ test_that("check_moderators() warns if moderators are highly correlated", {
         d <- data.frame(age_z = c(-0.2,-0.15,0.04,0.31),
                         SES_z = c(-0.2,-0.15,0.05,0.30))
         expect_warning(check_moderators(d, c("age_z", "SES_z")), "correlate")
+        expect_warning(check_moderators(d, c("age_z", "SES_z")), "correlate at r")
+        expect_warning(check_moderators(d, c("age_z", "SES_z")), "multicollinearity")
 })

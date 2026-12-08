@@ -9,7 +9,7 @@ check_moderators(
   moderators,
   center_tol = 0.01,
   var_ratio_max = 10,
-  cor_max = 0.9
+  cor_max = 0.5
 )
 }
 \arguments{
@@ -22,37 +22,39 @@ variables and moderators.}
 difference from zero of the relative mean (|mean|/sd). A value
 of 0.01 (default) means the absolute mean can only differ by
 1\% of its standard deviation from zero. Using \code{Inf} switches
-the check of.}
+the check off.}
 
 \item{var_ratio_max}{A single numerical value. Maximal acceptable
 factor by which the highest moderator variance can be larger
 than the smallest moderator variance. Using \code{Inf} switches
-the check of.}
+the check off.}
 
 \item{cor_max}{A single numerical value between -1 and 1. Maximal
 acceptable correlation coefficient between the moderators. Its
-sign is ignored.}
+sign is ignored. Using 1 switches the check off.}
 }
 \value{
 Invisibly, a data frame with one row per detected issue and the
-columns \code{moderator} (name of the moderator, or of the moderator pair for
-variance ratio and correlation issues), \code{severity} (\code{"warning"} or
-\code{"error"}) and \code{message} (description of the issue). The data frame has
-zero rows if no issue was found. Warnings are raised for all issues of
-severity \code{"warning"}. If any issue has severity \code{"error"}, the function
-stops with an error message listing them.
+columns \code{moderator} (name of the moderator, of the moderator pair for
+variance ratio and correlation issues, or \code{"(all moderators)"} for
+general notes that concern all moderators together), \code{severity}
+(\code{"warning"} or \code{"error"}) and \code{message} (description of the issue). If
+no issue was found, the data frame has zero rows and a message is
+printed. Warnings are raised for all issues of severity \code{"warning"}. If
+any issue has severity \code{"error"}, the function stops with an error
+message listing them.
 }
 \description{
 Checks if the moderators can be used as is in the data, namely if the
 specified moderators are present, numeric, non-constant, and do not
 include missing values. Warns if different moderator variables have
-extremely different variances, or show extremely high correlations,
-as these issues can lead to estimation problems. Also warns if
-categorical moderators aren't dummy coded, and if moderators aren't
-centered, as these issues reduce interpretability.
+extremely different variances, or show high correlations, as these
+issues can lead to estimation problems. Also warns if categorical
+moderators aren't coded 0/1, and if moderators aren't centered, as
+these issues reduce interpretability.
 }
 \examples{
-d <- data.frame(age = as.numeric(scale(c(23, 47, 59, 72))), sex = c(0, 1, 0, 1))
+d <- data.frame(age = as.numeric(scale(c(23, 47, 59, 72))), sex = c(0, 1, 1, 0))
 check_moderators(d, c("age", "sex"))
 
 }

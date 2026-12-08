@@ -1,6 +1,6 @@
 # =============================================================================
 # R/pre_checks.R
-# Functions to check data and labeling before engaging in the actual pipeline.
+# Functions to check data before engaging in the actual pipeline.
 # Used to avoid downstream bugs.
 # =============================================================================
 
@@ -9,10 +9,10 @@
 #' Checks if the moderators can be used as is in the data, namely if the 
 #' specified moderators are present, numeric, non-constant, and do not
 #' include missing values. Warns if different moderator variables have 
-#' extremely different variances, or show extremely high correlations, 
-#' as these issues can lead to estimation problems. Also warns if 
-#' categorical moderators aren't dummy coded, and if moderators aren't 
-#' centered, as these issues reduce interpretability.
+#' extremely different variances, or show high correlations, as these 
+#' issues can lead to estimation problems. Also warns if categorical 
+#' moderators aren't coded 0/1, and if moderators aren't centered, as 
+#' these issues reduce interpretability.
 #' 
 #' @param data A `data.frame` (or coercible object) containing the observed
 #'   variables and moderators.
@@ -21,32 +21,34 @@
 #'   difference from zero of the relative mean (|mean|/sd). A value
 #'   of 0.01 (default) means the absolute mean can only differ by 
 #'   1% of its standard deviation from zero. Using `Inf` switches 
-#'   the check of.
+#'   the check off.
 #' @param var_ratio_max A single numerical value. Maximal acceptable
 #'   factor by which the highest moderator variance can be larger 
 #'   than the smallest moderator variance. Using `Inf` switches 
-#'   the check of.
+#'   the check off.
 #' @param cor_max A single numerical value between -1 and 1. Maximal
 #'   acceptable correlation coefficient between the moderators. Its
-#'   sign is ignored.
+#'   sign is ignored. Using 1 switches the check off.
 #'
 #' @return Invisibly, a data frame with one row per detected issue and the
-#'   columns `moderator` (name of the moderator, or of the moderator pair for
-#'   variance ratio and correlation issues), `severity` (`"warning"` or
-#'   `"error"`) and `message` (description of the issue). The data frame has
-#'   zero rows if no issue was found. Warnings are raised for all issues of
-#'   severity `"warning"`. If any issue has severity `"error"`, the function
-#'   stops with an error message listing them.
+#'   columns `moderator` (name of the moderator, of the moderator pair for
+#'   variance ratio and correlation issues, or `"(all moderators)"` for
+#'   general notes that concern all moderators together), `severity`
+#'   (`"warning"` or `"error"`) and `message` (description of the issue). If
+#'   no issue was found, the data frame has zero rows and a message is
+#'   printed. Warnings are raised for all issues of severity `"warning"`. If
+#'   any issue has severity `"error"`, the function stops with an error
+#'   message listing them.
 #'
 #' @examples
-#' d <- data.frame(age = as.numeric(scale(c(23, 47, 59, 72))), sex = c(0, 1, 0, 1))
+#' d <- data.frame(age = as.numeric(scale(c(23, 47, 59, 72))), sex = c(0, 1, 1, 0))
 #' check_moderators(d, c("age", "sex"))
 #'
 #' @export
 check_moderators <- function(data, moderators,
                              center_tol    = 0.01,   # max |mean| / sd for "centered"
                              var_ratio_max = 10,    # max largest/smallest variance
-                             cor_max       = 0.9) { # max |r| between moderators
+                             cor_max       = 0.5) { # max |r| between moderators
         
         # Collect all problems first, so the user sees everything at once
         issues <- list()
@@ -127,25 +129,45 @@ check_moderators <- function(data, moderators,
                 r <- cor(data[num_mods_var], use = "pairwise.complete.obs")
                 r[lower.tri(r, diag = TRUE)] <- NA   # keep each pair only once
                 hits <- which(abs(r) > abs(cor_max), arr.ind = TRUE)
+                
+                # One message per flagged pair (which moderators, how strong)
                 for (i in seq_len(nrow(hits))) {
                         pair <- num_mods_var[hits[i, ]]
                         add_issue(paste(pair, collapse = " & "), "warning",
-                                  paste0("correlate at r = ", round(r[hits[i, 1], hits[i, 2]], 2), "."))
+                                  paste0("correlate at r = ",
+                                         round(r[hits[i, 1], hits[i, 2]], 2), "."))
+                }
+                
+                # Advice once, after the loop, only if at least one pair was flagged
+                if (nrow(hits) > 0) {
+                        add_issue("(all moderators)", "warning",
+                                  paste0(nrow(hits), " moderator pair(s) correlate above |r| = ",
+                                         abs(cor_max), ". Consider further multicollinearity ",
+                                         "checks (e.g. variance inflation factors)."))
                 }
         }
         
         # 5. Report: warnings first, then stop if there is any error
         out <- if (length(issues) > 0) do.call(rbind, issues) else
-                data.frame(moderator = character(), severity = character(), message = character())
+                data.frame(moderator = character(), severity = character(),
+                           message = character(), stringsAsFactors = FALSE)
         msgs <- paste0(out$moderator, ": ", out$message)
         
         if (any(out$severity == "warning")) {
-                warning("Moderator check:\n", paste(msgs[out$severity == "warning"], collapse = "\n"),
+                warning("Moderator check:\n", 
+                        paste(msgs[out$severity == "warning"], collapse = "\n"),
                         call. = FALSE)
         }
         if (any(out$severity == "error")) {
-                stop("Moderator check failed:\n", paste(msgs[out$severity == "error"], collapse = "\n"),
+                stop("Moderator check failed:\n", 
+                     paste(msgs[out$severity == "error"], collapse = "\n"),
                      call. = FALSE)
         }
+        
+        # No issues at all: tell the user that the check ran and passed
+        if (nrow(out) == 0) {
+                message("Moderators adhere to the checks implemented in this function.")
+        }
+        
         invisible(out)  # the issue table can be inspected programmatically
 }
