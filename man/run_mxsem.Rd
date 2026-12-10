@@ -18,9 +18,11 @@ run_mxsem(
 )
 }
 \arguments{
-\item{model_string}{A character string containing the lavaan-style model
-syntax (single string with \verb{\\n} separators, or a character vector of
-lines).}
+\item{model_string}{A single model as one character string with \verb{\\n}
+separators or as a character vector of lines, or a (named) list of such
+models. For a list, every element is fitted separately with the same
+settings. The syntax may be written with or without spaces around the
+operators (\verb{=~}, \verb{~~}, \code{~}, \code{+}); it is normalised before fitting.}
 
 \item{data}{A \code{data.frame} (or coercible object) containing the observed
 variables and moderators.}
@@ -60,7 +62,9 @@ numeric suffixes used in parameter labels (e.g. \code{m_E_1_01} corresponds to
 \code{\link[OpenMx:mxTryHard]{OpenMx::mxTryHard()}}.  Default is \code{10}.}
 }
 \value{
-A named list with the following components:
+For a single model, a named list with the components below. If
+\code{model_string} is a list, a list of such results, one per model, with
+the names of the input list.
 \describe{
 \item{\code{model_string}}{The model syntax as supplied.}
 \item{\code{script}}{The OpenMx model object (before fitting).}

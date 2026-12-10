@@ -10,9 +10,11 @@
 #' richly annotated list that is consumed by the downstream significance- and
 #' parameter-extraction functions.
 #'
-#' @param model_string A character string containing the lavaan-style model
-#'   syntax (single string with `\n` separators, or a character vector of
-#'   lines).
+#' @param model_string A single model as one character string with `\n`
+#'   separators or as a character vector of lines, or a (named) list of such
+#'   models. For a list, every element is fitted separately with the same
+#'   settings. The syntax may be written with or without spaces around the
+#'   operators (`=~`, `~~`, `~`, `+`); it is normalised before fitting.
 #' @param data A `data.frame` (or coercible object) containing the observed
 #'   variables and moderators.
 #' @param extract_fun Function used to extract fit statistics and parameters
@@ -42,7 +44,9 @@
 #' @param extraTries Number of additional optimisation attempts passed to
 #'   [OpenMx::mxTryHard()].  Default is `10`.
 #'
-#' @return A named list with the following components:
+#' @return For a single model, a named list with the components below. If
+#'   `model_string` is a list, a list of such results, one per model, with
+#'   the names of the input list.
 #' \describe{
 #'   \item{`model_string`}{The model syntax as supplied.}
 #'   \item{`script`}{The OpenMx model object (before fitting).}
@@ -71,6 +75,25 @@ run_mxsem <- function(model_string,
                       seed                   = NULL,
                       extraTries             = 10) {
 
+  # ── Several models: a list of model strings (e.g. one per item) ─────────────
+  if (is.list(model_string)) {
+          # Fit each element separately; lapply() keeps the list names (item names)
+          return(lapply(model_string, function(ms)
+                  run_mxsem(model_string           = ms,
+                            data                   = data,
+                            extract_fun            = extract_fun,
+                            scale_loadings         = scale_loadings,
+                            scale_latent_variances = scale_latent_variances,
+                            start_values           = start_values,
+                            add_ref_models         = add_ref_models,
+                            moderators             = moderators,
+                            seed                   = seed,
+                            extraTries             = extraTries)))
+  }
+        
+  # ── Single model: one string or a vector of lines ───────────────────────────
+  model_string <- paste(.normalise_model_string(model_string), collapse = "\n")
+        
   if (!is.null(seed)) set.seed(seed)
 
   script <- mxsem::mxsem(model_string,
