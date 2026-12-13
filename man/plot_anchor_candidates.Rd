@@ -23,11 +23,15 @@ both cases.
 \description{
 Produces a dot/lollipop plot of Δ-AIC, Δ-BIC, or Δ-SABIC per item for
 each facet.  Items are coloured by DIF type and the proposed anchor items
-(top \code{n_anchors} clean candidates per facet) are highlighted.  A dashed
-vertical line at 0 separates items that improve fit when freed (left) from
-those that do not (right).
+are highlighted. The \code{n_anchors} proposed anchors per facet are chosen by
+DIF-type first (none < intercept < loading < loading + intercept), and then
+ordered by delta (highest first) within one DIF type. If an anchor with DIF
+is proposed, the function raises a warning.
 }
 \details{
+A dashed vertical line at 0 separates items that improve fit when freed
+(left) from those that do not (right).
+
 The plot is printed immediately so it appears in RStudio / a graphics
 device without an explicit \code{print()} call.
 }

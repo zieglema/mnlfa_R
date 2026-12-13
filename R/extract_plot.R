@@ -553,9 +553,13 @@ summarise_anchor_candidates <- function(item_fit_results,
 #'
 #' Produces a dot/lollipop plot of Δ-AIC, Δ-BIC, or Δ-SABIC per item for
 #' each facet.  Items are coloured by DIF type and the proposed anchor items
-#' (top `n_anchors` clean candidates per facet) are highlighted.  A dashed
-#' vertical line at 0 separates items that improve fit when freed (left) from
-#' those that do not (right).
+#' are highlighted. The `n_anchors` proposed anchors per facet are chosen by
+#' DIF-type first (none < intercept < loading < loading + intercept), and then
+#' ordered by delta (highest first) within one DIF type. If an anchor with DIF
+#' is proposed, the function raises a warning.
+#'
+#' A dashed vertical line at 0 separates items that improve fit when freed
+#' (left) from those that do not (right).
 #'
 #' The plot is printed immediately so it appears in RStudio / a graphics
 #' device without an explicit `print()` call.
@@ -580,12 +584,9 @@ plot_anchor_candidates <- function(anchor_df,
   crit_col  <- paste0("delta_", criterion)
   n_anchors <- as.integer(n_anchors)
 
-  # Mark proposed anchor items (top n_anchors clean candidates per facet)
+  # Mark proposed anchors per facet: items without DIF first, then by delta
   anchor_df <- do.call(rbind, lapply(split(anchor_df, anchor_df$facet), function(d) {
-    clean     <- d[d$dif_type %in% c("none", "intercept"), ]
-    pool      <- if (nrow(clean) >= n_anchors) clean else d
-    top_items <- pool[order(-pool[[crit_col]]), "item"][seq_len(
-                   min(n_anchors, nrow(pool)))]
+    top_items <- .select_anchors(d, crit_col, n_anchors)
     d$proposed_anchor <- d$item %in% top_items
     d
   }))

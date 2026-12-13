@@ -110,3 +110,33 @@ utils::globalVariables(c(
         
         moderators[mod_index]
 }
+
+#' Select anchor items for one facet (internal)
+#'
+#' Ranks items first by DIF tier (none < intercept < loading <
+#' loading + intercept) and then by the chosen delta (highest first), so an
+#' item with DIF is only chosen if there are too few items without DIF.
+#'
+#' @param d Data frame of one facet from [summarise_anchor_candidates()].
+#' @param crit_col Name of the delta column, e.g. "delta_SABIC".
+#' @param n_anchors Number of anchors to select.
+#' @return Character vector of selected item names.
+#' @keywords internal
+.select_anchors <- function(d, crit_col, n_anchors) {
+        # Tier 1 = best (no DIF); unknown dif_type values become NA and sort last
+        tier_levels <- c("none", "intercept", "loading", "loading + intercept")
+        tier <- match(d$dif_type, tier_levels)
+        
+        # Order by tier first, then by delta (highest first within a tier)
+        ord <- order(tier, -d[[crit_col]])
+        selected <- d[ord, ][seq_len(min(n_anchors, nrow(d))), ]
+        
+        # Check: warn if the selection had to include items with DIF
+        with_dif <- selected$item[selected$dif_type != "none" | is.na(selected$dif_type)]
+        if (length(with_dif) > 0) {
+                warning("Facet ", unique(d$facet), ": fewer than ", n_anchors,
+                        " items without DIF; proposed anchors with DIF: ",
+                        paste(with_dif, collapse = ", "), call. = FALSE)
+        }
+        selected$item
+}
