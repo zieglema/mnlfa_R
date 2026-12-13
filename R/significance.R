@@ -337,6 +337,11 @@ combine_sig_moderators <- function(sig.means = NULL, sig.variances = NULL,
   items_df     <- extract_df(item.mods,     type = "item",     facet_from_name = TRUE)
 
   combined <- dplyr::bind_rows(means_df, variances_df, items_df)
+  
+  # Renumber the rows: the old row names are leftovers of the single models
+  # and carry no meaning
+  rownames(combined) <- NULL
+  
   combined[, c("facet", "item", "type", "moderator",
                "Estimate", "Std.Error", "z", "p", "p_corrected",
                "significant", "significant_corrected", "param_name", "source")]
