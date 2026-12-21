@@ -21,8 +21,8 @@ variable name in \code{model_string}).}
 
 \item{all_sig_mods}{Data frame from \code{\link[=combine_sig_moderators]{combine_sig_moderators()}}.}
 
-\item{anchor_items}{Character vector of anchor identifiers
-(\code{"facet_name.item_name"} format).}
+\item{anchor_items}{Character vector of anchor items (items without
+moderation term) in the \code{"facet_name.item_name"} format.}
 
 \item{moderators}{Optional character vector of all moderator names in their
 original order.  Used to compute correct numeric indices for parameter
@@ -34,10 +34,11 @@ A character vector of model syntax lines (ready to be
 }
 \description{
 The main workhorse for building per-facet model syntax in the full domain
-model.  It handles the identification strategy switch (screening: variance
-fixed to 1; full model: first anchor loading fixed to 1), excludes all
+model. In the full model the latent mean is fixed to 0 and the baseline
+variance to 1 (at moderator = 0), no loading is fixed. It excludes all
 anchor items from moderation labels, and builds definition formulas for
-loading and intercept moderations.
+loading and intercept moderations. If a facet has no significant moderation,
+the baseline model string is returned unchanged.
 }
 \details{
 This is the function that should be used in production pipelines; it is

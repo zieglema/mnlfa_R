@@ -519,10 +519,11 @@ add_item_moderation_single_facet <- function(model_string, facet_name,
 #' Add all significant moderations for one facet (primary full-model builder)
 #'
 #' The main workhorse for building per-facet model syntax in the full domain
-#' model.  It handles the identification strategy switch (screening: variance
-#' fixed to 1; full model: first anchor loading fixed to 1), excludes all
+#' model. In the full model the latent mean is fixed to 0 and the baseline 
+#' variance to 1 (at moderator = 0), no loading is fixed. It excludes all
 #' anchor items from moderation labels, and builds definition formulas for
-#' loading and intercept moderations.
+#' loading and intercept moderations. If a facet has no significant moderation,
+#' the baseline model string is returned unchanged.
 #'
 #' This is the function that should be used in production pipelines; it is
 #' called internally by [build_full_domain_models()].
@@ -532,8 +533,8 @@ add_item_moderation_single_facet <- function(model_string, facet_name,
 #' @param facet_name Character. Name of the facet (must match the latent
 #'   variable name in `model_string`).
 #' @param all_sig_mods Data frame from [combine_sig_moderators()].
-#' @param anchor_items Character vector of anchor identifiers
-#'   (`"facet_name.item_name"` format).
+#' @param anchor_items Character vector of anchor items (items without 
+#'   moderation term) in the `"facet_name.item_name"` format.
 #' @param moderators Optional character vector of all moderator names in their
 #'   original order.  Used to compute correct numeric indices for parameter
 #'   names when `all_sig_mods` contains a subset of moderators.
@@ -557,41 +558,25 @@ add_all_moderation_single_facet <- function(model_string, facet_name,
                                 measurement_line), " \\+ "))
   model_string <- model_string[!grepl(paste0("^", facet_name, " =~"), model_string)]
 
-  # Determine first anchor item for scale identification
-  anchor_item_for_scaling <- NULL
-  for (item in items) {
-    if (paste0(facet_name, ".", item) %in% anchor_items) {
-      anchor_item_for_scaling <- item
-      break
-    }
-  }
-  if (is.null(anchor_item_for_scaling)) {
-    stop(paste0("No anchor item found for facet ", facet_name))
-  }
-
-  # Build measurement line
-  # BUG FIX: All anchor items (not just the first) must remain label-free.
+  # Anchors stay unlabelled (no moderation); no loading is fixed to 1
   new_items <- sapply(seq_along(items), function(i) {
-    item      <- items[i]
-    full_item <- paste0(facet_name, ".", item)
-    if (item == anchor_item_for_scaling) {
-      # First anchor: loading fixed to 1 (scale identification)
-      paste0("1*", item)
-    } else if (full_item %in% anchor_items) {
-      # Additional anchors: free but unmoderated
-      item
-    } else {
-      # Non-anchor items: label only when actually moderated
-      is_moderated <- any(facet_mods$type == "loading" & facet_mods$item == item)
-      if (is_moderated)
-        paste0(paste0(facet_name, "_load_", sprintf("%02d", i)), "*", item)
-      else
-        item
-    }
+        item      <- items[i]
+        full_item <- paste0(facet_name, ".", item)
+        if (full_item %in% anchor_items) {
+          item                                   # anchor: free, unmoderated loading
+        } else {
+            is_moderated <- any(facet_mods$type == "loading" & facet_mods$item == item)
+            if (is_moderated)
+                paste0(paste0(facet_name, "_load_", sprintf("%02d", i)), "*", item)
+            else
+                item
+        }
   })
 
   measurement_line_new <- paste0(facet_name, " =~ ", paste(new_items, collapse = " + "))
-  lines <- c(measurement_line_new, paste0(facet_name, " ~ m_", facet_name, "*1"))
+  
+  # Baseline mean fixed at 0 (at moderator = 0); the MIMIC slopes below stay free
+  lines <- c(measurement_line_new, paste0(facet_name, " ~ 0*1"))
 
   # Latent mean moderation
   latent_mean <- subset(facet_mods, type == "mean")
@@ -606,24 +591,25 @@ add_all_moderation_single_facet <- function(model_string, facet_name,
     lines <- c(lines, paste0(facet_name, " ~ ", paste(mean_parts, collapse = " + ")))
   }
 
-  # Latent variance moderation
+  # Latent variance moderation: log-variance is 0 at moderator = 0 (variance 1)
   latent_var <- subset(facet_mods, type == "variance")
   if (nrow(latent_var) > 0) {
-    lines <- c(lines, paste0(facet_name, " ~~ var_", facet_name, "*", facet_name))
-    v0_param    <- paste0("v0_", facet_name)
-    var_labels  <- paste0("!", v0_param, ";")
-    var_formula <- v0_param   # free intercept: log-variance at moderator = 0
-    for (i in seq_len(nrow(latent_var))) {
-      row        <- latent_var[i, ]
-      mod_index  <- if (!is.null(moderators)) which(moderators == row$moderator) else i
-      param_name <- paste0("v_", facet_name, "_", mod_index)
-      mod_label  <- paste0("data.", row$moderator)
-      var_labels  <- c(var_labels,  paste0("!", param_name, ";"))
-      var_formula <- c(var_formula, paste0(param_name, "*", mod_label))
-    }
-    var_line <- paste0("var_", facet_name, " := exp(",
-                       paste(var_formula, collapse = " + "), ")")
-    lines <- c(lines, var_labels, var_line)
+          lines <- c(lines, paste0(facet_name, " ~~ var_", facet_name, "*", facet_name))
+          var_labels  <- character()      # no v0_ parameter any more
+          var_formula <- character()
+          for (i in seq_len(nrow(latent_var))) {
+                  row        <- latent_var[i, ]
+                  mod_index  <- if (!is.null(moderators)) which(moderators == row$moderator) else i
+                  param_name <- paste0("v_", facet_name, "_", mod_index)
+                  var_labels  <- c(var_labels,  paste0("!", param_name, ";"))
+                  var_formula <- c(var_formula, paste0(param_name, "*data.", row$moderator))
+          }
+          var_line <- paste0("var_", facet_name, " := exp(",
+                             paste(var_formula, collapse = " + "), ")")
+          lines <- c(lines, var_labels, var_line)
+  } else {
+          # No variance moderation: fix the baseline variance at 1
+          lines <- c(lines, paste0(facet_name, " ~~ 1*", facet_name))
   }
 
   # Loading moderation (non-anchor items only)

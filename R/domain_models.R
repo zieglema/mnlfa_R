@@ -16,41 +16,40 @@
 #' }
 #'
 #' The result is a complete domain model string ready for [run_mxsem()] with
-#' `scale_loadings = FALSE` and `scale_latent_variances = FALSE`.  Scale
-#' identification is achieved by fixing the first anchor item's loading to 1
-#' (handled automatically by [add_all_moderation_single_facet()]).
+#' `scale_loadings = FALSE` and `scale_latent_variances = FALSE`.  
+#' Identification is achieved by fixing the baseline latent mean to 0 and the 
+#' baseline variance to 1 (at moderator = 0), and no loading is fixed. This is 
+#' handled automatically by [add_all_moderation_single_facet()].
 #'
-#' **Always verify model identification after fitting.**  Even though scale
-#' identification is handled automatically via anchor loadings, complex domain
-#' models with many facets, covariance moderation, or acquiescence factors can
-#' still encounter convergence problems or empirical under-identification.
-#' After fitting with [run_mxsem()], always check:
+#' **Always verify model identification after fitting.**  Even though 
+#' identification is set at the reference point (mean 0, variance 1 at 
+#' moderator = 0), complex domain models with many facets, covariance 
+#' moderation, or acquiescence factors can still encounter convergence problems
+#' or empirical under-identification. After fitting with [run_mxsem()], always 
+#' check:
+#' 
 #' \itemize{
 #'   \item OpenMx status code: `summary(fit)$statusCode` should be `"OK"`.
 #'   \item Standard errors: values > 10 indicate an unidentified or empirically
 #'     under-identified parameter.
 #'   \item Heywood cases: negative residual variances or latent variances < 0
 #'     signal a degenerate solution.
-#'   \item Loading directions: with anchor-based identification the sign is
-#'     fixed for content factors (the anchor loading is constrained to +1), so
-#'     sign flipping is not expected here — but verify that most loadings are
-#'     in the expected positive direction.
+#'   \item Loading directions: verify that most loadings are in the expected 
+#'     positive direction.
 #' }
 #'
-#' **Important**: if a facet has *no* significant moderations in `all_sig_mods`,
-#' [add_all_moderation_single_facet()] returns the original `model_string`
-#' unchanged (including its `LV ~~ 1*LV` baseline variance constraint).  This
-#' situation arises only when all moderation tests are non-significant and is
-#' typically not a problem in practice; however users should verify anchor
-#' selection is still applied in such cases.
+#' **Important**: If a facet has no significant moderations, 
+#' [add_all_moderation_single_facet()] returns the baseline `model_string` 
+#' unchanged. This situation arises only when all moderation tests are 
+#' non-significant and is typically not a problem in practice.
 #'
 #' @param facet_models Named list of per-facet baseline model strings.  Names
-#'   must follow the convention `"[LETTER]_[DIGIT(S)]"` (e.g. `"E_1"`,
-#'   `"P_3"`).  All facets with the same letter prefix (e.g. `P_1`, `P_2`,
+#'   must follow the convention `"[LETTER(S)]_[DIGIT(S)]"` (e.g. `"Ex_1"`,
+#'   `"P_3"`).  All facets with the same prefix (e.g. `P_1`, `P_2`,
 #'   `P_3`) are assembled into a single domain model.
 #' @param all_sig_mods Data frame from [combine_sig_moderators()].
-#' @param anchor_items Character vector of anchor identifiers in the form
-#'   `"facet_name.item_name"`.
+#' @param anchor_items Character vector of anchor items (items without 
+#'   moderation term) in the `"facet_name.item_name"` format.
 #' @param moderators Optional character vector of all moderator names (used to
 #'   compute correct numeric parameter indices).
 #' @param extra_lines_per_domain Optional named list (one element per domain)
@@ -66,11 +65,17 @@ build_full_domain_models <- function(facet_models, all_sig_mods, anchor_items,
                                      moderators = NULL,
                                      extra_lines_per_domain = NULL) {
 
+  anchor_facets <- sub("\\..*", "", anchor_items)
+  no_anchor <- setdiff(names(facet_models), anchor_facets)
+  if (length(no_anchor) > 0)
+        warning("No anchor items given for facet(s): ",
+                paste(no_anchor, collapse = ", "), call. = FALSE)
+        
   # ── Level-3 safeguard: warn if any anchor item has significant loading DIF ──
-  # An anchor item with loading DIF compromises scale identification because the
-  # latent variable's unit is defined by that item's (non-invariant) loading.
-  # This situation should have been prevented by anchor selection (Level 2), but
-  # may occur when screening power is low.
+  # Anchors are meant to be invariant items (no moderation terms). If an anchor
+  # has loading DIF, the interpretation of the latent parameters is weakened.
+  # This should have been prevented by anchor selection, but may occur when
+  # screening power is low.
   if (!is.null(all_sig_mods) && nrow(all_sig_mods) > 0) {
     loading_dif_rows <- all_sig_mods[
       !is.na(all_sig_mods$type) &
@@ -81,14 +86,13 @@ build_full_domain_models <- function(facet_models, all_sig_mods, anchor_items,
       dif_keys        <- paste0(loading_dif_rows$facet, ".", loading_dif_rows$item)
       anchors_with_dif <- anchor_items[anchor_items %in% dif_keys]
       if (length(anchors_with_dif) > 0) {
-        warning(
-          "Scale identification warning: the following anchor item(s) have ",
-          "significant loading DIF and may compromise identification:\n  ",
-          paste(unique(anchors_with_dif), collapse = ", "), "\n",
-          "Consider rerunning anchor selection after excluding these items ",
-          "(see ?moderate_loadings_and_intercepts, section 'Identification').",
-          call. = FALSE
-        )
+              warning(
+                      "The following anchor item(s) have significant loading DIF, ",
+                      "so they are not invariant:\n  ",
+                      paste(unique(anchors_with_dif), collapse = ", "), "\n",
+                      "Consider rerunning anchor selection after excluding these items.",
+                      call. = FALSE
+              )
       }
     }
   }

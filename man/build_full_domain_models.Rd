@@ -14,14 +14,14 @@ build_full_domain_models(
 }
 \arguments{
 \item{facet_models}{Named list of per-facet baseline model strings.  Names
-must follow the convention \code{"[LETTER]_[DIGIT(S)]"} (e.g. \code{"E_1"},
-\code{"P_3"}).  All facets with the same letter prefix (e.g. \code{P_1}, \code{P_2},
+must follow the convention \code{"[LETTER(S)]_[DIGIT(S)]"} (e.g. \code{"Ex_1"},
+\code{"P_3"}).  All facets with the same prefix (e.g. \code{P_1}, \code{P_2},
 \code{P_3}) are assembled into a single domain model.}
 
 \item{all_sig_mods}{Data frame from \code{\link[=combine_sig_moderators]{combine_sig_moderators()}}.}
 
-\item{anchor_items}{Character vector of anchor identifiers in the form
-\code{"facet_name.item_name"}.}
+\item{anchor_items}{Character vector of anchor items (items without
+moderation term) in the \code{"facet_name.item_name"} format.}
 
 \item{moderators}{Optional character vector of all moderator names (used to
 compute correct numeric parameter indices).}
@@ -46,33 +46,32 @@ lines from \code{\link[=create_acquiescence_lines]{create_acquiescence_lines()}}
 }
 \details{
 The result is a complete domain model string ready for \code{\link[=run_mxsem]{run_mxsem()}} with
-\code{scale_loadings = FALSE} and \code{scale_latent_variances = FALSE}.  Scale
-identification is achieved by fixing the first anchor item's loading to 1
-(handled automatically by \code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}}).
+\code{scale_loadings = FALSE} and \code{scale_latent_variances = FALSE}.
+Identification is achieved by fixing the baseline latent mean to 0 and the
+baseline variance to 1 (at moderator = 0), and no loading is fixed. This is
+handled automatically by \code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}}.
 
-\strong{Always verify model identification after fitting.}  Even though scale
-identification is handled automatically via anchor loadings, complex domain
-models with many facets, covariance moderation, or acquiescence factors can
-still encounter convergence problems or empirical under-identification.
-After fitting with \code{\link[=run_mxsem]{run_mxsem()}}, always check:
+\strong{Always verify model identification after fitting.}  Even though
+identification is set at the reference point (mean 0, variance 1 at
+moderator = 0), complex domain models with many facets, covariance
+moderation, or acquiescence factors can still encounter convergence problems
+or empirical under-identification. After fitting with \code{\link[=run_mxsem]{run_mxsem()}}, always
+check:
+
 \itemize{
 \item OpenMx status code: \code{summary(fit)$statusCode} should be \code{"OK"}.
 \item Standard errors: values > 10 indicate an unidentified or empirically
 under-identified parameter.
 \item Heywood cases: negative residual variances or latent variances < 0
 signal a degenerate solution.
-\item Loading directions: with anchor-based identification the sign is
-fixed for content factors (the anchor loading is constrained to +1), so
-sign flipping is not expected here — but verify that most loadings are
-in the expected positive direction.
+\item Loading directions: verify that most loadings are in the expected
+positive direction.
 }
 
-\strong{Important}: if a facet has \emph{no} significant moderations in \code{all_sig_mods},
-\code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}} returns the original \code{model_string}
-unchanged (including its \code{LV ~~ 1*LV} baseline variance constraint).  This
-situation arises only when all moderation tests are non-significant and is
-typically not a problem in practice; however users should verify anchor
-selection is still applied in such cases.
+\strong{Important}: If a facet has no significant moderations,
+\code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}} returns the baseline \code{model_string}
+unchanged. This situation arises only when all moderation tests are
+non-significant and is typically not a problem in practice.
 }
 \seealso{
 \code{\link[=add_all_moderation_single_facet]{add_all_moderation_single_facet()}}, \code{\link[=run_mxsem]{run_mxsem()}},
