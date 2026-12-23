@@ -122,21 +122,58 @@ utils::globalVariables(c(
 #' @param n_anchors Number of anchors to select.
 #' @return Character vector of selected item names.
 #' @keywords internal
-.select_anchors <- function(d, crit_col, n_anchors) {
-        # Tier 1 = best (no DIF); unknown dif_type values become NA and sort last
-        tier_levels <- c("none", "intercept", "loading", "loading + intercept")
+.select_anchors <- function(d, crit_col, n_anchors,
+                            focus = c("variances", "means")) {
+        focus <- match.arg(focus)
+        
+        # Tier order depends on what the user cares about most:
+        #  - variances/covariances: intercept DIF is the lesser evil
+        #  - means: loading DIF is the lesser evil
+        tier_levels <- if (focus == "variances")
+                c("none", "intercept", "loading", "loading + intercept") else
+                        c("none", "loading", "intercept", "loading + intercept")
         tier <- match(d$dif_type, tier_levels)
         
         # Order by tier first, then by delta (highest first within a tier)
-        ord <- order(tier, -d[[crit_col]])
+        ord      <- order(tier, -d[[crit_col]])
         selected <- d[ord, ][seq_len(min(n_anchors, nrow(d))), ]
         
-        # Check: warn if the selection had to include items with DIF
-        with_dif <- selected$item[selected$dif_type != "none" | is.na(selected$dif_type)]
-        if (length(with_dif) > 0) {
-                warning("Facet ", unique(d$facet), ": fewer than ", n_anchors,
-                        " items without DIF; proposed anchors with DIF: ",
-                        paste(with_dif, collapse = ", "), call. = FALSE)
+        # Items with each kind of DIF among the proposed anchors
+        facet   <- unique(d$facet)
+        int_dif <- selected$item[selected$dif_type %in% "intercept"]
+        load_dif <- selected$item[selected$dif_type %in% "loading"]
+        both_dif <- selected$item[selected$dif_type %in% "loading + intercept"]
+        unknown  <- selected$item[is.na(selected$dif_type)]
+        
+        # One message per kind of DIF, each saying what it affects
+        if (length(int_dif) > 0) {
+                warning("Facet ", facet, ": proposed anchor(s) with intercept DIF: ",
+                        paste(int_dif, collapse = ", "), ". Intercept DIF in an anchor ",
+                        "mainly biases the effects on the latent means. If the latent mean ",
+                        "structure is more important to your research question than the ",
+                        "latent (co-)variances, consider anchors with moderated loadings ",
+                        "instead of moderated intercepts (focus = \"means\").",
+                        call. = FALSE)
         }
+        if (length(load_dif) > 0) {
+                warning("Facet ", facet, ": proposed anchor(s) with loading DIF: ",
+                        paste(load_dif, collapse = ", "), ". Loading DIF in an anchor ",
+                        "mainly biases the latent variances and covariances. If these are ",
+                        "more important to your research question than the latent means, ",
+                        "consider anchors with moderated intercepts instead ",
+                        "(focus = \"variances\").",
+                        call. = FALSE)
+        }
+        if (length(both_dif) > 0) {
+                warning("Facet ", facet, ": proposed anchor(s) with loading and intercept ",
+                        "DIF: ", paste(both_dif, collapse = ", "),
+                        ". Both the latent means and the latent (co-)variances can be ",
+                        "biased. Consider a different item as anchor.", call. = FALSE)
+        }
+        if (length(unknown) > 0) {
+                warning("Facet ", facet, ": DIF type unknown for proposed anchor(s): ",
+                        paste(unknown, collapse = ", "), call. = FALSE)
+        }
+        
         selected$item
 }

@@ -4,7 +4,12 @@
 \alias{plot_anchor_candidates}
 \title{Plot anchor candidate information criteria after item screening}
 \usage{
-plot_anchor_candidates(anchor_df, criterion = NULL, n_anchors = 2L)
+plot_anchor_candidates(
+  anchor_df,
+  criterion = NULL,
+  n_anchors = 2L,
+  focus = c("variances", "means")
+)
 }
 \arguments{
 \item{anchor_df}{Data frame as returned by \code{\link[=summarise_anchor_candidates]{summarise_anchor_candidates()}}.}
@@ -14,6 +19,11 @@ the \code{"criterion"} attribute of \code{anchor_df}, or \code{"SABIC"} if absen
 
 \item{n_anchors}{Integer.  Number of anchor items per facet to highlight.
 Should match the \code{N_ANCHORS} constant used in the pipeline.  Default 2.}
+
+\item{focus}{Character. \code{"variances"} (default) prefers anchors with
+intercept DIF over anchors with loading DIF, if no item without DIF is
+available, because intercept DIF mainly biases latent means. \code{"means"}
+prefers loading DIF, which mainly biases latent variances and covariances.}
 }
 \value{
 In ggplot2 mode: the \code{ggplot} object, invisibly.
@@ -24,7 +34,8 @@ both cases.
 Produces a dot/lollipop plot of Δ-AIC, Δ-BIC, or Δ-SABIC per item for
 each facet.  Items are coloured by DIF type and the proposed anchor items
 are highlighted. The \code{n_anchors} proposed anchors per facet are chosen by
-DIF-type first (none < intercept < loading < loading + intercept), and then
+DIF-type first (none < intercept < loading < loading + intercept, default,
+for \code{focus = c("means")} loading DIF is preferred to intercept DIF), and then
 ordered by delta (highest first) within one DIF type. If an anchor with DIF
 is proposed, the function raises a warning.
 }

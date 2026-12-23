@@ -4,7 +4,7 @@
 \alias{.select_anchors}
 \title{Select anchor items for one facet (internal)}
 \usage{
-.select_anchors(d, crit_col, n_anchors)
+.select_anchors(d, crit_col, n_anchors, focus = c("variances", "means"))
 }
 \arguments{
 \item{d}{Data frame of one facet from \code{\link[=summarise_anchor_candidates]{summarise_anchor_candidates()}}.}

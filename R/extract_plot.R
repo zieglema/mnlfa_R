@@ -554,7 +554,8 @@ summarise_anchor_candidates <- function(item_fit_results,
 #' Produces a dot/lollipop plot of Δ-AIC, Δ-BIC, or Δ-SABIC per item for
 #' each facet.  Items are coloured by DIF type and the proposed anchor items
 #' are highlighted. The `n_anchors` proposed anchors per facet are chosen by
-#' DIF-type first (none < intercept < loading < loading + intercept), and then
+#' DIF-type first (none < intercept < loading < loading + intercept, default, 
+#' for `focus = c("means")` loading DIF is preferred to intercept DIF), and then
 #' ordered by delta (highest first) within one DIF type. If an anchor with DIF
 #' is proposed, the function raises a warning.
 #'
@@ -569,6 +570,10 @@ summarise_anchor_candidates <- function(item_fit_results,
 #'   the `"criterion"` attribute of `anchor_df`, or `"SABIC"` if absent.
 #' @param n_anchors Integer.  Number of anchor items per facet to highlight.
 #'   Should match the `N_ANCHORS` constant used in the pipeline.  Default 2.
+#' @param focus Character. `"variances"` (default) prefers anchors with
+#'   intercept DIF over anchors with loading DIF, if no item without DIF is
+#'   available, because intercept DIF mainly biases latent means. `"means"`
+#'   prefers loading DIF, which mainly biases latent variances and covariances.
 #'
 #' @return In ggplot2 mode: the `ggplot` object, invisibly.
 #'   In base-R mode: `NULL` invisibly.  Plots are drawn as side-effects in
@@ -578,7 +583,9 @@ summarise_anchor_candidates <- function(item_fit_results,
 #' @export
 plot_anchor_candidates <- function(anchor_df,
                                    criterion = NULL,
-                                   n_anchors = 2L) {
+                                   n_anchors = 2L,
+                                   focus = c("variances", "means")) {
+  focus <- match.arg(focus)
   if (is.null(criterion)) criterion <- attr(anchor_df, "criterion")
   if (is.null(criterion)) criterion <- "SABIC"
   crit_col  <- paste0("delta_", criterion)
@@ -586,7 +593,7 @@ plot_anchor_candidates <- function(anchor_df,
 
   # Mark proposed anchors per facet: items without DIF first, then by delta
   anchor_df <- do.call(rbind, lapply(split(anchor_df, anchor_df$facet), function(d) {
-    top_items <- .select_anchors(d, crit_col, n_anchors)
+    top_items <- .select_anchors(d, crit_col, n_anchors, focus)
     d$proposed_anchor <- d$item %in% top_items
     d
   }))
@@ -656,7 +663,7 @@ plot_anchor_candidates <- function(anchor_df,
         shape = ggplot2::guide_legend(
         override.aes = list(size = c(3, 4.2), stroke = c(1.8, 0.5))
         ),
-        # DIF-type legend (colour): shows which symbol? see note below
+        # DIF-type legend (colour): larger keys
         colour = ggplot2::guide_legend(
                 override.aes = list(size = 3.5)
                 )
