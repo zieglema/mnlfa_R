@@ -314,79 +314,78 @@ moderate_loadings_and_intercepts <- function(model_string, moderators,
 
 #' Add covariance moderation to a multi-facet domain model string
 #'
-#' Locates existing `LV1 ~~ cov_LV1_LV2*LV2` lines and replaces each raw
-#' covariance with a Fisher-z-transformed formula driven by the supplied
-#' moderators.  Variance terms needed for the formula are added if not yet
-#' present.
+#' Locates existing `LV1 ~~ cov_LV1_LV2*LV2` lines and redefines each
+#' covariance label as a moderated covariance,
+#' `sqrt(var1 * var2) * tanh(rho)`, where
+#' `rho = r0 + sum(r_k * moderator_k)` is on the Fisher-z scale, with one slope
+#' per moderator and facet pair (no prior screening). The path lines and the
+#' variance lines of the facets stay unchanged. Each facet contributes
+#' `var_LV` if its variance is moderated (`LV ~~ var_LV*LV`) or the constant
+#' 1 if it is fixed (`LV ~~ 1*LV`); if neither line exists, the function stops.
+#' With both variances fixed at 1, the covariance equals the correlation
+#' `tanh(rho)`.
 #'
-#' @param model_string Character. Lavaan-style domain model syntax.
+#' @param model_string Character. Lavaan-style domain model syntax, e.g. from
+#'   [build_full_domain_models()].
 #' @param moderators Character vector of moderator names.
 #'
-#' @return A single character string with covariance moderation appended.
+#' @return A single character string with the covariance moderation appended,
+#'   or `model_string` unchanged if it contains no covariance lines.
 #'
 #' @seealso [build_full_domain_models()], [significant_covar_moderators()]
 #' @export
 add_covariance_moderation <- function(model_string, moderators) {
-  model_lines <- .normalise_model_string(model_string)
-  cov_lines       <- grep("~~\\s*cov_", model_lines, value = TRUE)
-  if (length(cov_lines) == 0) return(model_string)
-
-  cov_mod_lines   <- c()
-  added_variances <- character()
-
-  for (line in cov_lines) {
-    parts     <- strsplit(line, "~~")[[1]]
-    lv1       <- trimws(parts[1])
-    rhs_parts <- strsplit(trimws(parts[2]), "\\*")[[1]]
-    cov_name  <- trimws(rhs_parts[1])
-    lv2       <- trimws(rhs_parts[2])
-
-    for (lv in c(lv1, lv2)) {
-      var_label <- paste0("var_", lv)
-      if (var_label %in% added_variances) next
-
-      # Check what kind of variance line, if any, already exists for this LV.
-      # The original check only looked for "LV ~~ var_LV*LV", missing the case
-      # where the baseline still carries "LV ~~ 1*LV" (facets with no significant
-      # variance moderation).  If that hard-coded constraint is left alongside the
-      # new free "LV ~~ var_LV*LV" line that the covariance formula requires,
-      # OpenMx sees two simultaneous variance specifications and the model is
-      # mis-specified.  We therefore replace any existing "~~" line for this LV
-      # with the labelled free version.
-      already_labeled <- any(grepl(paste0("^", lv, "\\s*~~\\s*", var_label, "\\*", lv),
-                                   model_lines))
-      any_var_line    <- grepl(paste0("^", lv, "\\s*~~\\s*"), model_lines)
-
-      if (already_labeled) {
-        # Already the correct form — nothing to do.
-      } else if (any(any_var_line)) {
-        # Replace whatever is there (e.g. LV ~~ 1*LV) with the labelled version.
-        model_lines[any_var_line] <- paste0(lv, " ~~ ", var_label, "*", lv)
-      } else {
-        # No variance line at all — append one.
-        cov_mod_lines <- c(cov_mod_lines, paste0(lv, " ~~ ", var_label, "*", lv))
-      }
-      added_variances <- c(added_variances, var_label)
-    }
-
-    rho_label <- paste0("rho_", cov_name)
-    r_params  <- paste0("r", seq_along(moderators), "_", cov_name)
-    r_defs    <- c(paste0("!r0_", cov_name, ";"), paste0("!", r_params, ";"))
-    rho_terms <- paste0(r_params, "*data.", moderators)
-    rho_expr  <- paste(c(paste0("r0_", cov_name), rho_terms), collapse = " + ")
-
-    cov_mod_lines <- c(
-      cov_mod_lines,
-      r_defs,
-      paste0(cov_name, " := sqrt(var_", lv1, " * var_", lv2, ") * ",
-             "(exp(2 * ", rho_label, ") - 1)/(exp(2 * ", rho_label, ") + 1)"),
-      paste0(rho_label, " := ", rho_expr)
-    )
-  }
-
-  paste(c(model_lines, cov_mod_lines), collapse = "\n")
+        # Normalised lines: single spaces around =~, ~~, ~ and +
+        model_lines <- .normalise_model_string(model_string)
+        cov_lines   <- grep("~~\\s*cov_", model_lines, value = TRUE)
+        if (length(cov_lines) == 0) return(model_string)
+        
+        # Returns the variance term for one latent variable in the covariance formula:
+        #  - "var_<lv>" if the variance is moderated (line "lv ~~ var_lv*lv" exists)
+        #  - "1" if the variance is fixed at 1 (line "lv ~~ 1*lv" exists)
+        variance_term <- function(lv) {
+                labelled <- paste0("^\\s*", lv, "\\s*~~\\s*var_", lv, "\\s*\\*\\s*", lv, "\\s*$")
+                fixed1   <- paste0("^\\s*", lv, "\\s*~~\\s*1\\s*\\*\\s*", lv, "\\s*$")
+                if (any(grepl(labelled, model_lines))) return(paste0("var_", lv))
+                if (any(grepl(fixed1,   model_lines))) return("1")
+                stop("No variance line found for '", lv, "'. Expected '", lv, " ~~ 1*", lv,
+                     "' or '", lv, " ~~ var_", lv, "*", lv, "'.", call. = FALSE)
+        }
+        
+        cov_mod_lines <- c()
+        
+        for (line in cov_lines) {
+                # Split "lv1 ~~ cov_name*lv2" into its three parts
+                parts     <- strsplit(line, "~~")[[1]]
+                lv1       <- trimws(parts[1])
+                rhs_parts <- strsplit(trimws(parts[2]), "\\*")[[1]]
+                cov_name  <- trimws(rhs_parts[1])
+                lv2       <- trimws(rhs_parts[2])
+                
+                # Skip pairs that were already moderated (makes a second call harmless)
+                if (any(grepl(paste0("^", cov_name, "\\s*:="), model_lines))) next
+                
+                v1 <- variance_term(lv1)
+                v2 <- variance_term(lv2)
+                
+                rho_label <- paste0("rho_", cov_name)
+                r_params  <- paste0("r", seq_along(moderators), "_", cov_name)
+                r_defs    <- c(paste0("!r0_", cov_name, ";"), paste0("!", r_params, ";"))
+                rho_terms <- paste0(r_params, "*data.", moderators)
+                rho_expr  <- paste(c(paste0("r0_", cov_name), rho_terms), collapse = " + ")
+                
+                cov_mod_lines <- c(
+                        cov_mod_lines,
+                        r_defs,
+                        # covariance = sqrt(var1 * var2) * tanh(rho), written with exp()
+                        paste0(cov_name, " := sqrt(", v1, " * ", v2, ") * ",
+                               "(exp(2 * ", rho_label, ") - 1)/(exp(2 * ", rho_label, ") + 1)"),
+                        paste0(rho_label, " := ", rho_expr)
+                )
+        }
+        
+        paste(c(model_lines, cov_mod_lines), collapse = "\n")
 }
-
 
 #' Add latent variance moderation from a significance data frame (full-model step)
 #'

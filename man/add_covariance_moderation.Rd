@@ -7,18 +7,26 @@
 add_covariance_moderation(model_string, moderators)
 }
 \arguments{
-\item{model_string}{Character. Lavaan-style domain model syntax.}
+\item{model_string}{Character. Lavaan-style domain model syntax, e.g. from
+\code{\link[=build_full_domain_models]{build_full_domain_models()}}.}
 
 \item{moderators}{Character vector of moderator names.}
 }
 \value{
-A single character string with covariance moderation appended.
+A single character string with the covariance moderation appended,
+or \code{model_string} unchanged if it contains no covariance lines.
 }
 \description{
-Locates existing \code{LV1 ~~ cov_LV1_LV2*LV2} lines and replaces each raw
-covariance with a Fisher-z-transformed formula driven by the supplied
-moderators.  Variance terms needed for the formula are added if not yet
-present.
+Locates existing \code{LV1 ~~ cov_LV1_LV2*LV2} lines and redefines each
+covariance label as a moderated covariance,
+\code{sqrt(var1 * var2) * tanh(rho)}, where
+\code{rho = r0 + sum(r_k * moderator_k)} is on the Fisher-z scale, with one slope
+per moderator and facet pair (no prior screening). The path lines and the
+variance lines of the facets stay unchanged. Each facet contributes
+\code{var_LV} if its variance is moderated (\code{LV ~~ var_LV*LV}) or the constant
+1 if it is fixed (\code{LV ~~ 1*LV}); if neither line exists, the function stops.
+With both variances fixed at 1, the covariance equals the correlation
+\code{tanh(rho)}.
 }
 \seealso{
 \code{\link[=build_full_domain_models]{build_full_domain_models()}}, \code{\link[=significant_covar_moderators]{significant_covar_moderators()}}
