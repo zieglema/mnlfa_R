@@ -43,12 +43,16 @@
 #' @param seed Optional integer seed for reproducibility.
 #' @param extraTries Number of additional optimisation attempts passed to
 #'   [OpenMx::mxTryHard()].  Default is `10`.
+#' @param exhaustive Logical. If `TRUE`, all `extraTries` optimisation
+#'   attempts are run and the best solution is kept, instead of stopping at the
+#'   first acceptable one. Slower, but protects against local optima. Default
+#'   `FALSE`.
 #'
 #' @return For a single model, a named list with the components below. If
 #'   `model_string` is a list, a list of such results, one per model, with
 #'   the names of the input list.
 #' \describe{
-#'   \item{`model_string`}{The model syntax as supplied.}
+#'   \item{`model_string`}{The model syntax after whitespace normalisation}
 #'   \item{`script`}{The OpenMx model object (before fitting).}
 #'   \item{`fit`}{The fitted OpenMx model object.}
 #'   \item{`ref_models`}{Reference model list (or `NULL` if
@@ -73,7 +77,8 @@ run_mxsem <- function(model_string,
                       add_ref_models         = TRUE,
                       moderators             = NULL,
                       seed                   = NULL,
-                      extraTries             = 10) {
+                      extraTries             = 10,
+                      exhaustive             = FALSE) {
 
   # ── Several models: a list of model strings (e.g. one per item) ─────────────
   if (is.list(model_string)) {
@@ -88,7 +93,8 @@ run_mxsem <- function(model_string,
                             add_ref_models         = add_ref_models,
                             moderators             = moderators,
                             seed                   = seed,
-                            extraTries             = extraTries)))
+                            extraTries             = extraTries,
+                            exhaustive             = exhaustive)))
   }
         
   # ── Single model: one string or a vector of lines ───────────────────────────
@@ -105,7 +111,13 @@ run_mxsem <- function(model_string,
     script <- mxsem::set_starting_values(script, values = start_values)
   }
 
-  fit <- OpenMx::mxTryHard(script, extraTries = extraTries, greenOK = TRUE)
+  # exhaustive = FALSE (default): stop at the first acceptable solution.
+  # exhaustive = TRUE: run all extraTries and keep the best solution, so the
+  # search cannot stop in a worse local optimum.
+  fit <- OpenMx::mxTryHard(script,
+                           extraTries = extraTries,
+                           exhaustive = exhaustive,
+                           greenOK    = TRUE)
 
   if (add_ref_models) {
     ref_models  <- OpenMx::mxRefModels(fit, run = TRUE)

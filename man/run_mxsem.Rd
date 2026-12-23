@@ -14,7 +14,8 @@ run_mxsem(
   add_ref_models = TRUE,
   moderators = NULL,
   seed = NULL,
-  extraTries = 10
+  extraTries = 10,
+  exhaustive = FALSE
 )
 }
 \arguments{
@@ -60,13 +61,18 @@ numeric suffixes used in parameter labels (e.g. \code{m_E_1_01} corresponds to
 
 \item{extraTries}{Number of additional optimisation attempts passed to
 \code{\link[OpenMx:mxTryHard]{OpenMx::mxTryHard()}}.  Default is \code{10}.}
+
+\item{exhaustive}{Logical. If \code{TRUE}, all \code{extraTries} optimisation
+attempts are run and the best solution is kept, instead of stopping at the
+first acceptable one. Slower, but protects against local optima. Default
+\code{FALSE}.}
 }
 \value{
 For a single model, a named list with the components below. If
 \code{model_string} is a list, a list of such results, one per model, with
 the names of the input list.
 \describe{
-\item{\code{model_string}}{The model syntax as supplied.}
+\item{\code{model_string}}{The model syntax after whitespace normalisation}
 \item{\code{script}}{The OpenMx model object (before fitting).}
 \item{\code{fit}}{The fitted OpenMx model object.}
 \item{\code{ref_models}}{Reference model list (or \code{NULL} if
